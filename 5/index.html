@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment 5</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1f2430;
+  --muted: #5b6475;
+  --line: #dfe3ea;
+  --accent: #2b4a9a;
+  --code-bg: #151a24;
+  --code-text: #e4e8f0;
+  --inline-code-bg: #e9edf5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c;
+    --surface: #1a1e28;
+    --text: #e6e9f0;
+    --muted: #9aa3b5;
+    --line: #2b3140;
+    --accent: #8fa8f0;
+    --code-bg: #0c0f15;
+    --code-text: #e4e8f0;
+    --inline-code-bg: #262c3a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 80%;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 5rem;
+}
+
+h1, h2, h3 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 800;
+  margin: 0 0 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 4px solid var(--accent);
+}
+
+h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 4rem 0 1.25rem;
+  padding-left: 0.9rem;
+  border-left: 4px solid var(--accent);
+}
+
+h3 {
+  font-size: 1.2rem;
+  font-weight: 650;
+  color: var(--accent);
+  margin: 2.25rem 0 0.75rem;
+}
+
+p { margin: 0 0 1rem; max-width: 70ch; }
+
+p + img,
+p + .row { margin-top: 0.25rem; }
+
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--inline-code-bg);
+  padding: 0.12em 0.4em;
+  border-radius: 4px;
+}
+
+pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 1.1rem 1.3rem;
+  margin: 0.5rem 0 1.5rem;
+  overflow-x: auto;
+  line-height: 1.55;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  white-space: pre;
+}
+
+img {
+  display: block;
+  max-width: 80%;
+  height: auto;
+  width: auto;
+  object-fit: contain;
+  margin: 0.5rem 0 1.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 0.5rem 0 1.75rem;
+}
+
+.row img { margin: 0; }
+
+.analysis {
+  max-width: 70ch;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.1rem 1.4rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+@media (max-width: 600px) {
+  body { font-size: 1rem; }
+  main { padding: 2rem 1rem 3rem; }
+  img { max-height: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Assignment 5</h1>
+<h2>Part A</h2>
+  <p>I normalized the intensity values to [0,1] before passing the images to either function.
+    
+  Going through the steps of my optical flow function:</p>
+  <ol>
+    <li>First, I calculated the gradients <math><msub><mi>I</mi><mi>x</mi></msub></math> and  <math><msub><mi>I</mi><mi>y</mi></msub></math> using a Sobel filter on the first image. I chose this for no other reason than that it had the least steps to implement (just a single convolution on the original image).
+      I used symmetrical padding over zero padding so that I wouldn't have extreme gradients at the boundaries.</li>
+    <li>For  <math><msub><mi>I</mi><mi>t</mi></msub></math>, I simply took the difference in pixel intensity between the second and first images.</li>
+    <li>Then, I precomputed <math><msubsup><mi>I</mi><mi>x</mi><mn class="tml-med-pad">2</mn></msubsup></math>, 
+      <math><msubsup><mi>I</mi><mi>y</mi><mn class="tml-med-pad">2</mn></msubsup></math>, 
+      <math><mrow><msub><mi>I</mi><mi>x</mi></msub><msub><mi>I</mi><mi>y</mi></msub></mrow></math>, 
+      <math><mrow><msub><mi>I</mi><mi>x</mi></msub><msub><mi>I</mi><mi>t</mi></msub></mrow></math> and 
+      <math><mrow><msub><mi>I</mi><mi>y</mi></msub><msub><mi>I</mi><mi>t</mi></msub></mrow></math>.</li>
+      <li>Then, letting <code>a = windowSizeX, b = windowSizeY</code> for each pixel (x, y) where the window centered at that pixel fits full within the image, I calculated
+        <math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mrow>
+        <mo fence="true" form="prefix" stretchy="false">(</mo>
+        <msup>
+          <mi>A</mi>
+          <mi class="tml-lrg-pad">T</mi>
+        </msup>
+        <mi>A</mi>
+        <mo fence="true" form="postfix" stretchy="false">)</mo>
+      </mrow>
+      <mn>1,1</mn>
+    </msub>
+    <mo>=</mo>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>m</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <msubsup>
+      <mi>I</mi>
+      <mi>x</mi>
+      <mn class="tml-med-pad">2</mn>
+    </msubsup>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>m</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>n</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+  </mrow>
+</math>
+<math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mrow>
+        <mo fence="true" form="prefix" stretchy="false">(</mo>
+        <msup>
+          <mi>A</mi>
+          <mi class="tml-lrg-pad">T</mi>
+        </msup>
+        <mi>A</mi>
+        <mo fence="true" form="postfix" stretchy="false">)</mo>
+      </mrow>
+      <mn>1,2</mn>
+    </msub>
+    <mo>=</mo>
+    <msub>
+      <mrow>
+        <mo fence="true" form="prefix" stretchy="false">(</mo>
+        <msup>
+          <mi>A</mi>
+          <mi class="tml-lrg-pad">T</mi>
+        </msup>
+        <mi>A</mi>
+        <mo fence="true" form="postfix" stretchy="false">)</mo>
+      </mrow>
+      <mn>2,1</mn>
+    </msub>
+    <mo>=</mo>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>m</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <msub>
+      <mi>I</mi>
+      <mi>x</mi>
+    </msub>
+    <msub>
+      <mi>I</mi>
+      <mi>y</mi>
+    </msub>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>m</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>n</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+  </mrow>
+</math>
+<math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mrow>
+        <mo fence="true" form="prefix" stretchy="false">(</mo>
+        <msup>
+          <mi>A</mi>
+          <mi class="tml-lrg-pad">T</mi>
+        </msup>
+        <mi>A</mi>
+        <mo fence="true" form="postfix" stretchy="false">)</mo>
+      </mrow>
+      <mn>2,2</mn>
+    </msub>
+    <mo>=</mo>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>m</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <msubsup>
+      <mi>I</mi>
+      <mi>y</mi>
+      <mn class="tml-med-pad">2</mn>
+    </msubsup>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>m</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>n</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+  </mrow>
+</math></li>
+<li>For rank checking, I used <code>np.linalg.eig</code> to get the eigenvalues of <math><mrow><msup><mi>A</mi><mi class="tml-lrg-pad">T</mi></msup><mi>A</mi></mrow></math>,
+  and checked that the smaller eigenvalue is greater than or equal to the recommended cutoff of 0.01. If the check failed, I left the flow at that pixel as 0 in both directions.</li>
+  <li>Finally, I calculated
+    <math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+          <mi>b</mi>
+          <mi>1</mi>
+    </msub>
+    <mo>=</mo>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>m</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <msub>
+      <mi>I</mi>
+      <mi>x</mi>
+    </msub>
+    <msub>
+      <mi>I</mi>
+      <mi>t</mi>
+    </msub>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>m</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>n</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+  </mrow>
+</math>
+    <math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+          <mi>b</mi>
+          <mi>2</mi>
+    </msub>
+    <mo>=</mo>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>m</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>a</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <mrow>
+      <munderover>
+        <mo movablelimits="false">∑</mo>
+        <mrow>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mo form="prefix" stretchy="false">−</mo>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+        <mrow>
+          <mi>b</mi>
+          <mi>/</mi>
+          <mi>/</mi>
+          <mn>2</mn>
+        </mrow>
+      </munderover>
+    </mrow>
+    <msub>
+      <mi>I</mi>
+      <mi>y</mi>
+    </msub>
+    <msub>
+      <mi>I</mi>
+      <mi>t</mi>
+    </msub>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>m</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>n</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+  </mrow>
+</math>
+and solved <math>
+  <mrow>
+    <msup>
+      <mi>A</mi>
+      <mi class="tml-lrg-pad">T</mi>
+    </msup>
+    <mi>A</mi>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="true">[</mo>
+      <mtable>
+        <mtr>
+          <mtd style="padding-left:0em;padding-right:0em;">
+            <mi>u</mi>
+          </mtd>
+        </mtr>
+        <mtr>
+          <mtd style="padding-left:0em;padding-right:0em;">
+            <mi>v</mi>
+          </mtd>
+        </mtr>
+      </mtable>
+      <mo fence="true" form="postfix" stretchy="true">]</mo>
+    </mrow>
+    <mo>=</mo>
+    <mo form="prefix" stretchy="false">−</mo>
+    <mi>b</mi>
+  </mrow>
+</math>.
+  </li>
+  </ol>
+<h2>Results</h2>
+For all images, the left plot has the first image in the background, and the right plot has the second image in the background.
+      <img src="./media/lk_synth_9.png">
+      <img src="./media/lk_synth_15.png">
+  The algorithm works very well for the synthetic images for both window sizes.
+      <img src="./media/lk_sphere_15.png">
+      <img src="./media/lk_sphere_21.png">
+  For the sphere, at the 15 x 15 window size we see many "holes" on the sphere, where the optical flow is 0 despite the sphere rotating. At the 21 x 21 window size these holes are significantly less common, 
+  I only spotted one region around the middle of the sphere with zero flow. These holes are due to the eigenvalue check for <math>
+  <mrow>
+    <msup>
+      <mi>A</mi>
+      <mi class="tml-lrg-pad">T</mi>
+    </msup>
+    <mi>A</mi>
+  </mrow>
+</math> failing; since the pattern on the sphere is made up of several mostly textureless blocks of white and black, the x and y gradients in the middle of those blocks are very low.
+The larger window size does better since it captures a larger area, and thus less pixels will have a window that is fully (or almost fully) within a block.
+
+      <img src="./media/lk_corridor_15.png">
+      <img src="./media/lk_corridor_21.png">
+  For the corridor, I think the result is ok at the end of the hallway, however the optical flow is understandably flat on much of the walls and floor (due to lack of texture). Around some of the dark rectangular regions on the walls (I think they're images taped to the wall?),
+  the algorithm calculates a very high vertical magnitude for the flow, which is not accurate to reality (camera moving forwards in a static hallway). Similarly, at the bottom of the "D" in "OXFORD", we see flow lines with very large horizontal flow.
+  <br>This is due to the aperture problem, we seem to only see these issues along straight lines with little texture on either side; and thus small differences/noise can result in very large estimated flow along the line.
+
+  <h3>Window Sizes</h3>
+  I'm only experimenting on the corridor images here, since they've got more going on than the two synthetic images.
+      <img src="./media/lk_corridor_9.png">
+      <img src="./media/lk_corridor_30.png">
+  The smaller 9x9 window size resulted in much noisier output, we observe that the direction of the flow along the edges of the floor and along the wall varies wildly,
+  due to the smaller window size causing more instances of the aperture problem (lower likelihood of a corner within the aperture), as well as being more affected by noise due to the fact that we're using fewer total pixels
+  to calculate each pixel's flow.
+  <br>The larger 30x30 window size produced a much smoother flow field, however the flow still points in the wrong direction around some of the black rectangles.
+  Theoretically, the larger window size should also over smooth regions with differing flow. In a static image like this, this would be the border of the closest left wall and the wall behind it, for example.
+  However, in this case, this difference isn't really discernable in any of the smaller window sizes either.
+<h2>Part B</h2>
+For the Hork-Schunk method:
+<ol><li>I again used the Sobel filter to calculate the x and y gradients, and took the difference between I2 and I1 as the time gradient.</li>
+<li>Similar to Lucas-Kanade, I precomputed <math><msubsup><mi>I</mi><mi>x</mi><mn class="tml-med-pad">2</mn></msubsup></math> and <math><msubsup><mi>I</mi><mi>y</mi><mn class="tml-med-pad">2</mn></msubsup></math>.
+  I also initialized the matrices containing the pixel values for u and v to 0</li>
+<li>Then I ran the following while loop, until the sum of squared differences between flow matrices was less than the cutoff of <code>1e-8</code>, or until a maximum of 10000 iterations:</li>
+<li>First, calculate <math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mover>
+        <mi>u</mi>
+        <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+      </mover>
+      <mrow>
+        <mi>k</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>u</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>u</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>u</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>u</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+      </mrow>
+      <mn>4</mn>
+    </mfrac>
+  </mrow>
+</math>
+and <math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mover>
+        <mi>v</mi>
+        <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+      </mover>
+      <mrow>
+        <mi>k</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mrow>
+      <mo fence="true" form="prefix" stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo separator="true">,</mo>
+      <mi>y</mi>
+      <mo fence="true" form="postfix" stretchy="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>v</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>v</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>v</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+        <mo>+</mo>
+        <msub>
+          <mi>v</mi>
+          <mi>k</mi>
+        </msub>
+        <mrow>
+          <mo fence="true" form="prefix" stretchy="false">(</mo>
+          <mi>x</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+          <mo separator="true">,</mo>
+          <mi>y</mi>
+          <mo fence="true" form="postfix" stretchy="false">)</mo>
+        </mrow>
+      </mrow>
+      <mn>4</mn>
+    </mfrac>
+  </mrow>
+</math>
+<li>Then, calculate
+<math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mi>u</mi>
+      <mrow>
+        <mi>k</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mo>=</mo>
+    <msub>
+      <mover>
+        <mi>u</mi>
+        <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+      </mover>
+      <mi>k</mi>
+    </msub>
+    <mo>−</mo>
+    <msub>
+      <mi>I</mi>
+      <mi>x</mi>
+    </msub>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>I</mi>
+          <mi>x</mi>
+        </msub>
+        <msub>
+          <mover>
+            <mi>u</mi>
+            <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+          </mover>
+          <mi>k</mi>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>I</mi>
+          <mi>y</mi>
+        </msub>
+        <msub>
+          <mover>
+            <mi>v</mi>
+            <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+          </mover>
+          <mi>k</mi>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>I</mi>
+          <mi>t</mi>
+        </msub>
+      </mrow>
+      <mrow>
+        <mi>λ</mi>
+        <mo>+</mo>
+        <msubsup>
+          <mi>I</mi>
+          <mi>x</mi>
+          <mn class="tml-med-pad">2</mn>
+        </msubsup>
+        <mo>+</mo>
+        <msubsup>
+          <mi>I</mi>
+          <mi>y</mi>
+          <mn class="tml-med-pad">2</mn>
+        </msubsup>
+      </mrow>
+    </mfrac>
+  </mrow>
+</math>
+and 
+<math display="block" class="tml-display" style="display:block math;">
+  <mrow>
+    <msub>
+      <mi>v</mi>
+      <mrow>
+        <mi>k</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mo>=</mo>
+    <msub>
+      <mover>
+        <mi>v</mi>
+        <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+      </mover>
+      <mi>k</mi>
+    </msub>
+    <mo>−</mo>
+    <msub>
+      <mi>I</mi>
+      <mi>y</mi>
+    </msub>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>I</mi>
+          <mi>x</mi>
+        </msub>
+        <msub>
+          <mover>
+            <mi>u</mi>
+            <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+          </mover>
+          <mi>k</mi>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>I</mi>
+          <mi>y</mi>
+        </msub>
+        <msub>
+          <mover>
+            <mi>v</mi>
+            <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+          </mover>
+          <mi>k</mi>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>I</mi>
+          <mi>t</mi>
+        </msub>
+      </mrow>
+      <mrow>
+        <mi>λ</mi>
+        <mo>+</mo>
+        <msubsup>
+          <mi>I</mi>
+          <mi>x</mi>
+          <mn class="tml-med-pad">2</mn>
+        </msubsup>
+        <mo>+</mo>
+        <msubsup>
+          <mi>I</mi>
+          <mi>y</mi>
+          <mn class="tml-med-pad">2</mn>
+        </msubsup>
+      </mrow>
+    </mfrac>
+  </mrow>
+</math>. I set <code>LAMBDA = 150 / (255**2)</code> to match the assignment's suggestion of setting lambda to 150 with the fact that I'm using intensities on a scale from 0 to 1 (instead of 0 to 255).
+</li>
+<li>I then copied the values of the second rows/columns from the boundaries to each of the boundary rows/columns, since their gradients at the boundary pixels are not themselves well defined.</li>
+
+</ol>
+<h2>Results</h2>
+<img src="media/hs_synth.png">
+For the synthetic image, the flow seems mostly correct, but it is noticeably less smooth than the Lucas-Kanade method. There are variations in the direction of the flow gradients which aren't that large, but are definitely
+larger than in the Lucas-Kanade method.
+I think this is because the gradients for an individual pixel in this image is relatively unstable, but the gradients
+for neighbouring pixels are not very correlated, so the Lucas-Kanade method's window does a better job at smoothing the gradient out.
+<img src="media/hs_sphere.png">
+For the sphere, we see the flow direction in the sphere looks good, however we also see that the gradients from the sphere seem to bleed out into the bottom left and the top right parts of the background, even though the background that it is going through doesn't change between images.
+This makes sense since flow at the edge of the circle at these points is roughly orthogonal to the background gradient, and the time gradient for the background is 0. Thus, the numerator <math>
+  <mrow>
+    <msub>
+      <mi>I</mi>
+      <mi>x</mi>
+    </msub>
+    <mover>
+      <mi>u</mi>
+      <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+    </mover>
+    <mo>+</mo>
+    <msub>
+      <mi>I</mi>
+      <mi>y</mi>
+    </msub>
+    <mover>
+      <mi>v</mi>
+      <mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">‾</mo>
+    </mover>
+    <mo>+</mo>
+    <msub>
+      <mi>I</mi>
+      <mi>t</mi>
+    </msub>
+  </mrow>
+</math> is close to 0, meaning the flow is basically only determined by the average flow of the surrounding pixels.<br>
+<img src="media/hs_corridor.png">
+For the corridor, we see that the direction of the flow is again pretty unstable near some of the dark patches on the wall and floor, and the flow also drops to 0 in parts of the floor and right wall, where we would expect it to be pointing towards the boundaries of the image.
+On the right edge of the image, we see that the flow is pointing up at the bottom, and down at the top, which is the opposite of what is actually happening (moving forwards, so flow lines should be pointing towards the edges of the image, not towards the center). I'm not really sure 
+if I can point to an exact cause for this failure; I believe it's something to do with the time gradients being inaccurate due to the time/distance moved between frames being too large.
+For example, the actual time gradient of a pixel may be positive due to a slight lightening gradient in the direction of movement, but since the time step is so large our estimated time gradient can be positive if the frame moves enough that the pixel is now occupied by a dark poster.
+
+
+
+
+</main>
+</body>
+</html>
